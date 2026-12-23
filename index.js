@@ -1,6 +1,6 @@
 // Libraries
 import { readFileSync } from "node:fs";
-import { scheduleJob } from "node-schedule";
+import { Cron } from "croner";
 import { iterateFeedUrls } from "./utils/check_feeds.js";
 import { checkBlog } from "./utils/check_guild_blog.js";
 import { startExpirationCheck } from "./utils/expire_messages.js";
@@ -26,25 +26,27 @@ client.once("clientReady", () => {
         heart.startSocket();
     }
 
+    const jobOptions = {
+        protect: true, // skip a run if the previous one is still going
+        catch: (err) => console.error("Scheduled job failed:", err),
+    };
+
     // Set the job schedule and content
-    scheduleJob("01 01 */2 * * * ", function () {
-        // Load feedUrls from a file
+    new Cron("01 01 */2 * * *", jobOptions, () => {
         const feedUrls = JSON.parse(readFileSync("./data/feedUrls.json"));
-        iterateFeedUrls(feedUrls, client);
+        return iterateFeedUrls(feedUrls, client);
     });
 
     if (process.env.allow_expiry === "True") {
         console.log(`Enabling expiry. Messages expire after ${process.env.expiry_days} days.`);
-        scheduleJob("01 15 05 * * *", function () {
-            startExpirationCheck(client);
-        });
+        new Cron("01 15 05 * * *", jobOptions, () => startExpirationCheck(client));
     }
 
     if (process.env.check_blog === "True") {
         console.log(`Enabling guild blog checking!`);
-        scheduleJob("01 */15 * * * *", function () {
+        new Cron("01 */15 * * * *", jobOptions, () => {
             const guildBlog = JSON.parse(readFileSync("./data/guildBlog.json"));
-            checkBlog(guildBlog, client);
+            return checkBlog(guildBlog, client);
         });
     }
 });

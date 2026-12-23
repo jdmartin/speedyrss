@@ -11,8 +11,8 @@
   "author": "",
   "license": "MIT",
   "dependencies": {
+    "croner": "^11.2.0",
     "discord.js": "^14.25.1",
-    "node-schedule": "^2.1.1",
     "rss-parser": "^3.13.0"
   },
   "type": "module"
